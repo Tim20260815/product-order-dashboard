@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>前一日各产品下单情况看板</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; background: #f0f2f5; color: #333; padding: 24px; }
+.header { background: linear-gradient(135deg, #1565c0, #1976d2); color: white; padding: 28px 32px; border-radius: 12px; margin-bottom: 24px; box-shadow: 0 4px 20px rgba(21,101,192,0.2); }
+.header h1 { font-size: 24px; margin-bottom: 6px; }
+.header p { font-size: 14px; opacity: 0.85; }
+.header .update-time { font-size: 12px; opacity: 0.6; margin-top: 8px; }
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: white; border-radius: 12px; padding: 20px 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 16px; }
+.stat-icon { width: 52px; height: 52px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.stat-icon.blue { background: #e3f2fd; color: #1565c0; }
+.stat-icon.teal { background: #e0f2f1; color: #00695c; }
+.stat-icon.orange { background: #fff3e0; color: #e65100; }
+.stat-icon.purple { background: #f3e5f5; color: #7b1fa2; }
+.stat-card.glow-blue { border: 2px solid #42a5f5; animation: card-glow 2s ease-in-out infinite; }
+@keyframes card-glow { 0%,100% { box-shadow: 0 2px 12px rgba(21,101,192,0.15); } 50% { box-shadow: 0 2px 20px rgba(21,101,192,0.4); } }
+.stat-info h3 { font-size: 28px; font-weight: 700; line-height: 1.2; }
+.stat-info p { font-size: 13px; color: #888; margin-top: 2px; }
+.section { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+.section-title { font-size: 17px; font-weight: 600; margin-bottom: 16px; padding-left: 12px; border-left: 4px solid #1976d2; display: flex; align-items: center; justify-content: space-between; }
+.section-title .info-note { font-size: 13px; font-weight: 400; color: #1565c0; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+thead th { background: #f5f7fa; color: #555; font-weight: 600; padding: 10px 12px; text-align: left; border-bottom: 2px solid #e0e0e0; white-space: nowrap; position: relative; z-index: 10; }
+tbody td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; }
+tbody tr:hover { background: #fafbfc; }
+.num-cell { text-align: right; font-variant-numeric: tabular-nums; }
+.col-name { max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-row { border-left: 4px solid #42a5f5; }
+.detail-row:hover { background: #e3f2fd !important; }
+.type-tag { display: inline-block; padding: 3px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; background: #e3f2fd; color: #1565c0; }
+.sales-name { font-weight: 600; color: #1565c0; }
+.qty-num { color: #1565c0; font-weight: 700; font-size: 16px; }
+.qty-detail { color: #1565c0; font-weight: 600; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll-wrap { max-height: 320px; overflow-y: hidden; overflow-x: auto; position: relative; -webkit-overflow-scrolling: touch; }
+.scroll-wrap-detail { max-height: 440px; overflow-y: hidden; overflow-x: auto; position: relative; -webkit-overflow-scrolling: touch; }
+.scroll-wrap table tbody, .scroll-wrap-detail table tbody { will-change: transform; }
+.footer { text-align: center; color: #aaa; font-size: 12px; padding: 16px 0; }
+
+/* === 手机适配 === */
+@media screen and (max-width: 768px) {
+    body { padding: 10px; }
+    .header { padding: 16px 18px; border-radius: 10px; margin-bottom: 14px; }
+    .header h1 { font-size: 18px; margin-bottom: 4px; }
+    .header p { font-size: 12px; }
+    .header .update-time { font-size: 10px; margin-top: 6px; line-height: 1.5; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .stat-card { padding: 12px 14px; border-radius: 10px; gap: 10px; }
+    .stat-icon { width: 40px; height: 40px; border-radius: 10px; font-size: 20px; }
+    .stat-info h3 { font-size: 22px; }
+    .stat-info p { font-size: 11px; }
+    .section { padding: 14px; border-radius: 10px; margin-bottom: 14px; }
+    .section-title { font-size: 14px; margin-bottom: 10px; padding-left: 10px; flex-wrap: wrap; gap: 4px; }
+    .section-title .info-note { font-size: 11px; }
+    table { font-size: 12px; }
+    thead th { padding: 8px 10px; }
+    tbody td { padding: 8px 10px; }
+    .col-name { max-width: 150px; }
+    .qty-num { font-size: 14px; }
+    .type-tag { font-size: 11px; padding: 2px 8px; }
+    .footer { font-size: 10px; padding: 10px 0; }
+    .table-wrap { -webkit-overflow-scrolling: touch; }
+    .scroll-wrap { max-height: 260px; }
+    .scroll-wrap-detail { max-height: 360px; }
+}
+
+@media screen and (max-width: 480px) {
+    body { padding: 6px; }
+    .header { padding: 14px 14px; border-radius: 8px; margin-bottom: 10px; }
+    .header h1 { font-size: 16px; }
+    .header p { font-size: 11px; }
+    .header .update-time { font-size: 9px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+    .stat-card { padding: 10px 12px; gap: 8px; }
+    .stat-icon { width: 36px; height: 36px; border-radius: 8px; font-size: 18px; }
+    .stat-info h3 { font-size: 18px; }
+    .stat-info p { font-size: 10px; }
+    .section { padding: 10px; border-radius: 8px; margin-bottom: 10px; }
+    .section-title { font-size: 13px; margin-bottom: 8px; padding-left: 8px; }
+    table { font-size: 11px; }
+    thead th { padding: 6px 8px; }
+    tbody td { padding: 6px 8px; }
+    .col-name { max-width: 120px; }
+}
+
+/* === 电视屏幕适配（1920px+）=== */
+@media screen and (min-width: 1900px) {
+    body { padding: 48px 60px; font-size: 18px; }
+    .header { padding: 40px 48px; border-radius: 16px; margin-bottom: 32px; }
+    .header h1 { font-size: 42px; margin-bottom: 10px; }
+    .header p { font-size: 22px; }
+    .header .update-time { font-size: 18px; margin-top: 12px; line-height: 1.6; }
+    .stats-grid { grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 32px; }
+    .stat-card { padding: 32px 40px; border-radius: 16px; gap: 24px; }
+    .stat-icon { width: 80px; height: 80px; border-radius: 16px; font-size: 44px; }
+    .stat-info h3 { font-size: 52px; }
+    .stat-info p { font-size: 20px; margin-top: 4px; }
+    .section { padding: 36px; border-radius: 16px; margin-bottom: 32px; }
+    .section-title { font-size: 30px; margin-bottom: 24px; padding-left: 20px; border-left-width: 6px; }
+    .section-title .info-note { font-size: 22px; }
+    table { font-size: 22px; }
+    thead th { padding: 18px 22px; border-bottom-width: 3px; }
+    tbody td { padding: 16px 22px; border-bottom-width: 2px; }
+    .col-name { max-width: 400px; }
+    .num-cell { font-size: 22px; }
+    .qty-num { font-size: 28px; }
+    .type-tag { font-size: 20px; padding: 6px 20px; }
+    .sales-name { font-size: 24px; }
+    .scroll-wrap { max-height: 420px; }
+    .scroll-wrap-detail { max-height: 600px; }
+    .footer { font-size: 18px; padding: 24px 0; }
+}
+
+/* === 4K电视/超高清大屏（3840px+）=== */
+@media screen and (min-width: 3500px) {
+    body { padding: 80px 100px; font-size: 28px; }
+    .header { padding: 64px 80px; border-radius: 24px; margin-bottom: 48px; }
+    .header h1 { font-size: 64px; margin-bottom: 16px; }
+    .header p { font-size: 32px; }
+    .header .update-time { font-size: 28px; margin-top: 16px; line-height: 1.8; }
+    .stats-grid { gap: 36px; margin-bottom: 48px; }
+    .stat-card { padding: 48px 60px; border-radius: 24px; gap: 36px; }
+    .stat-icon { width: 120px; height: 120px; border-radius: 24px; font-size: 64px; }
+    .stat-info h3 { font-size: 80px; }
+    .stat-info p { font-size: 30px; }
+    .section { padding: 56px; border-radius: 24px; margin-bottom: 48px; }
+    .section-title { font-size: 44px; margin-bottom: 36px; padding-left: 28px; border-left-width: 8px; }
+    .section-title .info-note { font-size: 32px; }
+    table { font-size: 32px; }
+    thead th { padding: 28px 32px; border-bottom-width: 4px; }
+    tbody td { padding: 24px 32px; border-bottom-width: 3px; }
+    .col-name { max-width: 600px; }
+    .num-cell { font-size: 32px; }
+    .qty-num { font-size: 42px; }
+    .type-tag { font-size: 28px; padding: 8px 28px; }
+    .sales-name { font-size: 36px; }
+    .scroll-wrap { max-height: 560px; }
+    .scroll-wrap-detail { max-height: 800px; }
+    .footer { font-size: 28px; padding: 36px 0; }
+}
+</style>
+</head>
+<body>
+<div class="header">
+    <h1>前一日各产品下单情况看板</h1>
+    <p>数据来源：讯越ERP系统 - 生产工单汇总</p>
+    <div class="update-time">看板更新时间：2026-08-14 09:45 | 数据日期：2026-08-13（前一日）| 展示字段：业务员、客户名称、产品名称、产品类型、成品数</div>
+</div>
+<div class="stats-grid">
+    <div class="stat-card glow-blue"><div class="stat-icon blue">📋</div><div class="stat-info"><h3>0</h3><p>下单记录总数</p></div></div>
+    <div class="stat-card"><div class="stat-icon teal">📦</div><div class="stat-info"><h3>0</h3><p>成品数总量</p></div></div>
+    <div class="stat-card"><div class="stat-icon orange">🏷️</div><div class="stat-info"><h3>0</h3><p>产品类型数</p></div></div>
+    <div class="stat-card"><div class="stat-icon purple">👥</div><div class="stat-info"><h3>0</h3><p>业务员人数</p></div></div>
+</div>
+<div class="section">
+    <div class="section-title"><span>各产品类型下单汇总</span><span class="info-note">按成品数总量降序排列</span></div>
+    <div class="table-wrap scroll-wrap">
+        <table>
+            <thead><tr><th>产品类型</th><th class="num-cell">下单笔数</th><th class="num-cell">成品数总量</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+<div class="section">
+    <div class="section-title"><span>各业务员下单汇总</span><span class="info-note">按成品数总量降序排列</span></div>
+    <div class="table-wrap scroll-wrap">
+        <table>
+            <thead><tr><th>业务员</th><th class="num-cell">下单笔数</th><th class="num-cell">成品数总量</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+<div class="section">
+    <div class="section-title"><span>下单明细</span><span class="info-note">共 0 条记录</span></div>
+    <div class="table-wrap scroll-wrap-detail">
+        <table>
+            <thead><tr><th>业务员</th><th>客户名称</th><th>产品名称</th><th>产品类型</th><th class="num-cell">成品数</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+<div class="footer">下单情况看板自动生成 | 数据源：生产工单汇总.xlsx | 更新时间：2026-08-14 09:45</div>
+<script>
+function setupContinuousScroll(container) {
+    var tbody = container.querySelector('tbody');
+    if (!tbody) return;
+    var rows = tbody.querySelectorAll('tr');
+    if (rows.length <= 2) return;
+    var offset = 0;
+    var speed = 0.5;
+    var paused = false;
+    container.addEventListener('mouseenter', function() { paused = true; });
+    container.addEventListener('mouseleave', function() { paused = false; });
+    container.addEventListener('touchstart', function() { paused = true; });
+    container.addEventListener('touchend', function() { paused = false; });
+    function tick() {
+        if (!paused) {
+            offset += speed;
+            var firstRow = tbody.querySelector('tr');
+            if (firstRow) {
+                var h = firstRow.offsetHeight;
+                if (offset >= h) {
+                    tbody.appendChild(firstRow);
+                    offset -= h;
+                }
+                tbody.style.transform = 'translateY(-' + offset + 'px)';
+            }
+        }
+        requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+}
+document.querySelectorAll('.scroll-wrap, .scroll-wrap-detail').forEach(setupContinuousScroll);
+</script>
+</body>
+</html>
